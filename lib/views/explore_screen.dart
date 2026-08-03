@@ -29,6 +29,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   vertical: 2.5.h,
                 ),
                 child: TextField(
+                  onChanged: (value) {
+                    controller.searchQuery.value = value;
+                  },
                   decoration: InputDecoration(
                     hintText: "Search news...",
                     prefixIcon: const Icon(Icons.search),
@@ -90,24 +93,26 @@ class _ExploreScreenState extends State<ExploreScreen> {
               SizedBox(height: 2.h),
 
               // Articles
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: controller.newsList.length,
-                itemBuilder: (context, index) {
+              Obx(
+                () => ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: controller.searchedNews.length,
+                  itemBuilder: (context, index) {
+                    final news = controller.searchedNews[index];
 
-                  final news = controller.newsList[index];
-
-                  return Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 5.w),
-                    child: NewsTile(
-                      title: news.title,
-                      source: news.source,
-                      readTime: news.readTime,
-                      imageUrl: news.imageUrl,
-                    ),
-                  );
-                },
+                    return Obx( () =>
+                       Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 5.w),
+                        child: NewsTile(
+                          news: news,
+                          isSaved: controller.isSaved(news),
+                          onBookmarkTap: () => controller.toggleSave(news),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
 
               SizedBox(height: 2.h),

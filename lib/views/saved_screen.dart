@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:sizer/sizer.dart';
+import 'package:news_nest/controllers/home_controller.dart';
+import 'package:news_nest/widgets/news_tile.dart';
 
 class SavedScreen extends StatelessWidget {
   const SavedScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final HomeController controller = Get.find<HomeController>();
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -28,29 +33,48 @@ class SavedScreen extends StatelessWidget {
               SizedBox(height: 3.h),
 
               Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
+                child: Obx(() {
+                  if (controller.savedNews.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
 
-                      Icon(
-                        Icons.bookmark_border,
-                        size: 60,
-                        color: Colors.grey,
+                          Icon(
+                            Icons.bookmark_border,
+                            size: 60,
+                            color: Colors.grey,
+                          ),
+
+                          SizedBox(height: 2.h),
+
+                          Text(
+                            "No saved articles yet",
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ],
                       ),
+                    );
+                  }
 
-                      SizedBox(height: 2.h),
-
-                      Text(
-                        "No saved articles yet",
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: Colors.grey,
+                  return ListView.builder(
+                    itemCount: controller.savedNews.length,
+                    itemBuilder: (context, index) {
+                      final news = controller.savedNews[index];
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: 2.h),
+                        child: NewsTile(
+                          news: news,
+                          isSaved: controller.isSaved(news),
+                          onBookmarkTap: () => controller.toggleSave(news),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
+                      );
+                    },
+                  );
+                }),
               ),
 
             ],
