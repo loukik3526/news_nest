@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:news_nest/controllers/home_controller.dart';
 import 'package:news_nest/models/news_model.dart';
 import 'package:news_nest/utils/app_colors.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -32,6 +33,29 @@ class ArticleDetailsScreen extends StatelessWidget {
               ),
             ),
             actions: [
+              IconButton(
+                onPressed: () {
+                  if (news.url.trim().isEmpty) {
+                    Get.snackbar(
+                      "Error",
+                      "Unable to share this article.",
+                    );
+                    return;
+                  }
+
+                  final String message = "${news.title}\n\nRead more:\n${news.url}";
+
+                  SharePlus.instance.share(
+                    ShareParams(
+                      text: message,
+                    ),
+                  );
+                },
+                icon: const Icon(
+                  Icons.share_outlined,
+                  color: Colors.white,
+                ),
+              ),
               Obx(() => IconButton(
                     onPressed: () => controller.toggleSave(news),
                     icon: Icon(
@@ -77,7 +101,7 @@ class ArticleDetailsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                  Divider(height: 4.h),
+                Divider(height: 4.h),
                 if (news.description.isNotEmpty) ...[
                   Text(
                     news.description,
@@ -97,9 +121,28 @@ class ArticleDetailsScreen extends StatelessWidget {
                 SizedBox(height: 4.h),
                 ElevatedButton(
                   onPressed: () async {
-                    final Uri url = Uri.parse(news.url);
-                    if (!await launchUrl(url)) {
-                      Get.snackbar("Error", "Could not launch URL");
+                    if (news.url.trim().isEmpty) {
+                      Get.snackbar("Error", "Unable to open article.");
+                      return;
+                    }
+
+                    final Uri? url = Uri.tryParse(news.url.trim());
+                    if (url == null) {
+                      Get.snackbar("Error", "Unable to open article.");
+                      return;
+                    }
+
+                    try {
+                      final launched = await launchUrl(
+                        url,
+                        mode: LaunchMode.externalApplication,
+                      );
+
+                      if (!launched) {
+                        Get.snackbar("Error", "Unable to open article.");
+                      }
+                    } catch (e) {
+                      Get.snackbar("Error", "Unable to open article.");
                     }
                   },
                   style: ElevatedButton.styleFrom(

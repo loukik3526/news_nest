@@ -5,14 +5,35 @@ import '../utils/api_constants.dart';
 import '../models/news_model.dart';
 
 class NewsService {
-  Future<List<NewsModel>> fetchTopHeadlines() async {
-    return _fetchNews("${ApiConstants.topHeadlines}?country=us&lang=en&max=20&apikey=${ApiConstants.apiKey}");
+  Future<List<NewsModel>> fetchTopHeadlines({
+    required String country,
+    required String language,
+    int page = 1,
+  }) async {
+    return _fetchNews(
+        "${ApiConstants.topHeadlines}?country=$country&lang=$language&max=10&page=$page&apikey=${ApiConstants.apiKey}");
   }
 
-  Future<List<NewsModel>> fetchByCategory(String category) async {
+  Future<List<NewsModel>> fetchByCategory(
+    String category, {
+    required String country,
+    required String language,
+    int page = 1,
+  }) async {
     final String categoryParam = _mapCategory(category);
     return _fetchNews(
-        "${ApiConstants.topHeadlines}?topic=$categoryParam&country=us&lang=en&max=20&apikey=${ApiConstants.apiKey}");
+        "${ApiConstants.topHeadlines}?topic=$categoryParam&country=$country&lang=$language&max=10&page=$page&apikey=${ApiConstants.apiKey}");
+  }
+
+  Future<List<NewsModel>> searchNews({
+    required String query,
+    required String country,
+    required String language,
+    int page = 1,
+  }) async {
+    final String encodedQuery = Uri.encodeComponent(query);
+    return _fetchNews(
+        "${ApiConstants.baseUrl}/search?q=$encodedQuery&country=$country&lang=$language&max=10&page=$page&apikey=${ApiConstants.apiKey}");
   }
 
   String _mapCategory(String category) {

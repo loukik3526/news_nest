@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import '../controllers/home_controller.dart';
 import '../widgets/news_tile.dart';
 import '../widgets/shimmer_widgets.dart';
+import 'explore_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,6 +19,27 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final HomeController controller = Get.put(HomeController());
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_scrollListener);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_scrollListener);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollListener() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      controller.loadMoreNews();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
               await controller.fetchNews();
             },
             child: SingleChildScrollView(
+              controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               child: Column(
                 children: [
@@ -128,7 +151,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             AppIconButton(
                               icon: Icons.search,
-                              onTap: () {},
+                              onTap: () {
+                                Get.to(() => const ExploreScreen());
+                              },
                             ),
                             SizedBox(width: 2.w),
                             AppIconButton(
@@ -278,6 +303,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                   ),
+                  Obx(() {
+                    if (controller.isLoadingMore.value) {
+                      return Padding(
+                        padding: EdgeInsets.symmetric(vertical: 2.h),
+                        child: const Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  }),
+                  SizedBox(height: 2.h),
                 ],
               ),
             ),
