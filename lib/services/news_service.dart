@@ -36,6 +36,48 @@ class NewsService {
         "${ApiConstants.baseUrl}/search?q=$encodedQuery&country=$country&lang=$language&max=10&page=$page&apikey=${ApiConstants.apiKey}");
   }
 
+  Future<List<NewsModel>> fetchMultipleCategories(
+    List<String> categories, {
+    required String country,
+    required String language,
+    Map<String, int>? pages,
+    Function(String)? onCategoryExhausted,
+  }) async {
+    final List<NewsModel> allNews = [];
+    final Set<String> seenUrls = {};
+
+    for (int i = 0; i < categories.length; i++) {
+      final String category = categories[i];
+      final int page = pages?[category] ?? 1;
+
+      // Add a small delay between requests to avoid API bursts/rate limits
+      if (i > 0) {
+        await Future.delayed(const Duration(milliseconds: 400));
+      }
+
+      final results = await fetchByCategory(
+        category,
+        country: country,
+        language: language,
+        page: page,
+      );
+
+      // If category returns fewer than 10 articles, it's considered exhausted
+      if (results.length < 10) {
+        onCategoryExhausted?.call(category);
+      }
+
+      for (var article in results) {
+        if (!seenUrls.contains(article.url)) {
+          seenUrls.add(article.url);
+          allNews.add(article);
+        }
+      }
+    }
+
+    return allNews;
+  }
+
   String _mapCategory(String category) {
     switch (category) {
       case "Technology":

@@ -9,6 +9,7 @@ class HomeController extends GetxController {
   final String _storageKey = "saved_news";
   final String _countryKey = "selected_country";
   final String _langKey = "selected_language";
+  final String _categoriesKey = "selected_categories";
 
   RxInt selectedCategory = 0.obs;
   RxString searchQuery = ''.obs;
@@ -28,8 +29,20 @@ class HomeController extends GetxController {
   RxBool hasMore = true.obs;
   RxBool isLoadingMore = false.obs;
 
+  // For You Pagination State
+  final Map<String, int> _forYouPages = {};
+  final Set<String> _exhaustedCategories = {};
+
   final categories = [
     "For You",
+    "World News",
+    "Technology",
+    "Sports",
+    "Business",
+  ];
+
+  final RxList<String> userSelectedCategories = <String>[].obs;
+  final List<String> availableCategories = [
     "World News",
     "Technology",
     "Sports",
@@ -47,7 +60,7 @@ class HomeController extends GetxController {
     fetchNews();
     // Listen for category changes and fetch fresh data
     ever(selectedCategory, (_) => fetchNews());
-    
+
     // Listen for search query changes and trigger API search with debounce
     debounce(searchQuery, (String query) {
       if (query.isNotEmpty) {
@@ -61,6 +74,43 @@ class HomeController extends GetxController {
   void _loadSettings() {
     selectedCountry.value = _box.read(_countryKey) ?? 'in';
     selectedLanguage.value = _box.read(_langKey) ?? 'en';
+    
+    List? savedCategories = _box.read<List>(_categoriesKey);
+    if (savedCategories != null) {
+      userSelectedCategories.assignAll(savedCategories.cast<String>());
+    } else {
+      userSelectedCategories.assignAll(availableCategories);
+    }
+  }
+
+  void toggleUserCategory(String category) {
+    if (userSelectedCategories.contains(category)) {
+      userSelectedCategories.remove(category);
+    } else {
+      userSelectedCategories.add(category);
+    }
+  }
+
+  void applyCategoryChanges() {
+    // Save to storage
+    _box.write(_categoriesKey, userSelectedCategories.toList());
+
+    // If "For You" is active, refresh the feed
+    if (categories[selectedCategory.value] == "For You") {
+      fetchNews();
+    }
+
+    Get.back();
+  }
+
+  String get selectedCategoriesText {
+    if (userSelectedCategories.length == availableCategories.length) {
+      return "All categories";
+    }
+    if (userSelectedCategories.isEmpty) {
+      return "No categories selected";
+    }
+    return userSelectedCategories.join(", ");
   }
 
   void _loadSavedNews() {
@@ -101,22 +151,50 @@ class HomeController extends GetxController {
 
     try {
       final String category = categories[selectedCategory.value];
-      final fetchedNews = await _newsService.fetchByCategory(
-        category,
-        country: selectedCountry.value,
-        language: selectedLanguage.value,
-        page: currentPage.value,
-      );
+      List<NewsModel> fetchedNews;
+
+      if (category == "For You") {
+        _forYouPages.clear();
+        _exhaustedCategories.clear();
+
+        if (userSelectedCategories.isEmpty) {
+          fetchedNews = [];
+          hasMore.value = false;
+        } else {
+          for (var cat in userSelectedCategories) {
+            _forYouPages[cat] = 1;
+          }
+
+          fetchedNews = await _newsService.fetchMultipleCategories(
+            userSelectedCategories,
+            country: selectedCountry.value,
+            language: selectedLanguage.value,
+            pages: _forYouPages,
+            onCategoryExhausted: (cat) => _exhaustedCategories.add(cat),
+          );
+
+          if (_exhaustedCategories.length == userSelectedCategories.length) {
+            hasMore.value = false;
+          }
+        }
+      } else {
+        fetchedNews = await _newsService.fetchByCategory(
+          category,
+          country: selectedCountry.value,
+          language: selectedLanguage.value,
+          page: currentPage.value,
+        );
+
+        if (fetchedNews.length < 10) {
+          hasMore.value = false;
+        }
+      }
 
       if (requestId != _requestId) {
         return;
       }
 
       newsList.assignAll(fetchedNews);
-
-      if (fetchedNews.length < 10) {
-        hasMore.value = false;
-      }
     } catch (e) {
       errorMessage.value = e.toString().replaceAll("Exception: ", "");
       print("Error in fetchNews: $e");
@@ -128,30 +206,83 @@ class HomeController extends GetxController {
   Future<void> loadMoreNews() async {
     if (isLoading.value || isLoadingMore.value || !hasMore.value) return;
 
+    final int requestId = _requestId;
     isLoadingMore.value = true;
     try {
       final String category = categories[selectedCategory.value];
-      final nextPage = currentPage.value + 1;
-      final fetchedNews = await _newsService.fetchByCategory(
-        category,
-        country: selectedCountry.value,
-        language: selectedLanguage.value,
-        page: nextPage,
-      );
 
-      if (fetchedNews.isEmpty) {
-        hasMore.value = false;
-      } else {
-        newsList.addAll(fetchedNews);
-        currentPage.value = nextPage;
-        if (fetchedNews.length < 10) {
+      if (category == "For You") {
+        final List<String> categoriesToFetch = userSelectedCategories
+            .where((cat) => !_exhaustedCategories.contains(cat))
+            .toList();
+
+        if (categoriesToFetch.isEmpty) {
           hasMore.value = false;
+          return;
+        }
+
+        // Prepare next pages for this request
+        final Map<String, int> nextPages = {};
+        for (var cat in categoriesToFetch) {
+          nextPages[cat] = (_forYouPages[cat] ?? 1) + 1;
+        }
+
+        final fetchedNews = await _newsService.fetchMultipleCategories(
+          categoriesToFetch,
+          country: selectedCountry.value,
+          language: selectedLanguage.value,
+          pages: nextPages,
+          onCategoryExhausted: (cat) => _exhaustedCategories.add(cat),
+        );
+
+        if (requestId != _requestId) return;
+
+        if (fetchedNews.isEmpty &&
+            _exhaustedCategories.length == userSelectedCategories.length) {
+          hasMore.value = false;
+        } else {
+          // Fix 1: Update page state only after a successful, non-stale request
+          nextPages.forEach((cat, page) {
+            _forYouPages[cat] = page;
+          });
+
+          // Append only articles that are not already in newsList
+          final Set<String> existingUrls = newsList.map((e) => e.url).toSet();
+          for (var article in fetchedNews) {
+            if (!existingUrls.contains(article.url)) {
+              newsList.add(article);
+            }
+          }
+
+          if (_exhaustedCategories.length == userSelectedCategories.length) {
+            hasMore.value = false;
+          }
+        }
+      } else {
+        final nextPage = currentPage.value + 1;
+        final fetchedNews = await _newsService.fetchByCategory(
+          category,
+          country: selectedCountry.value,
+          language: selectedLanguage.value,
+          page: nextPage,
+        );
+
+        if (requestId != _requestId) return;
+
+        if (fetchedNews.isEmpty) {
+          hasMore.value = false;
+        } else {
+          newsList.addAll(fetchedNews);
+          currentPage.value = nextPage;
+          if (fetchedNews.length < 10) {
+            hasMore.value = false;
+          }
         }
       }
     } catch (e) {
       print("Error in loadMoreNews: $e");
-      // Optionally handle error for load more specifically
     } finally {
+      // Fix 2: Guarantee isLoadingMore is reset even on stale request or early return
       isLoadingMore.value = false;
     }
   }

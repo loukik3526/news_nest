@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:sizer/sizer.dart';
 import 'package:news_nest/controllers/home_controller.dart';
 import 'package:news_nest/widgets/news_tile.dart';
+import 'article_details_screen.dart';
 
 class SavedScreen extends StatelessWidget {
   const SavedScreen({super.key});
@@ -64,12 +65,15 @@ class SavedScreen extends StatelessWidget {
                     itemCount: controller.savedNews.length,
                     itemBuilder: (context, index) {
                       final news = controller.savedNews[index];
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: 2.h),
-                        child: NewsTile(
-                          news: news,
-                          isSaved: controller.isSaved(news),
-                          onBookmarkTap: () => controller.toggleSave(news),
+                      return GestureDetector(
+                        onTap: () => Get.to(() => ArticleDetailsScreen(news: news)),
+                        child: Padding(
+                          padding: EdgeInsets.only(bottom: 2.h),
+                          child: NewsTile(
+                            news: news,
+                            isSaved: controller.isSaved(news),
+                            onBookmarkTap: () => controller.toggleSave(news),
+                          ),
                         ),
                       );
                     },

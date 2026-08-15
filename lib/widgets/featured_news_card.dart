@@ -97,7 +97,7 @@ class FeaturedNewsCard extends StatelessWidget {
                         news.source,
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: 12.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w500),
                       ),
                       const Text(
@@ -110,7 +110,7 @@ class FeaturedNewsCard extends StatelessWidget {
                         news.readTime,
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: 12.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w500),
                       ),
                     ],

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:news_nest/views/about_app_screen.dart';
+import 'package:news_nest/views/category_selection_screen.dart';
 import 'package:sizer/sizer.dart';
 import '../controllers/home_controller.dart';
 
@@ -84,9 +86,44 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  void _showThemeDialog(BuildContext context) {
+    Get.defaultDialog(
+      title: "Select Theme",
+      content: SizedBox(
+        width: 80.w,
+        child: Column(
+          children: [
+            ListTile(
+              title: const Text("Light"),
+              onTap: () {
+                Get.changeThemeMode(ThemeMode.light);
+                Get.back();
+              },
+            ),
+            ListTile(
+              title: const Text("Dark"),
+              onTap: () {
+                Get.changeThemeMode(ThemeMode.dark);
+                Get.back();
+              },
+            ),
+            ListTile(
+              title: const Text("System Default"),
+              onTap: () {
+                Get.changeThemeMode(ThemeMode.system);
+                Get.back();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final HomeController controller = Get.find<HomeController>();
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: SafeArea(
@@ -123,7 +160,9 @@ class ProfileScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.dark_mode_outlined),
                 title: const Text("Theme"),
+                subtitle: Text(isDarkMode ? "Dark" : "Light"),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => _showThemeDialog(context),
               ),
               ListTile(
                 leading: const Icon(Icons.notifications_outlined),
@@ -133,12 +172,18 @@ class ProfileScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.category_outlined),
                 title: const Text("Categories"),
+                subtitle: Obx(() => Text(
+                  controller.selectedCategoriesText,
+                  style: TextStyle(fontSize: 14.sp),
+                )),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => Get.to(() => const CategorySelectionScreen()),
               ),
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: const Text("About App"),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => Get.to(() => const AboutAppScreen()),
               ),
             ],
           ),

@@ -176,74 +176,79 @@ class _HomeScreenState extends State<HomeScreen> {
                   SizedBox(height: 2.h),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 5.w),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: List.generate(
-                          controller.categories.length,
-                          (index) {
-                            return Obx(() {
-                              bool isSelected =
-                                  controller.selectedCategory.value == index;
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: List.generate(
+                              controller.categories.length,
+                              (index) {
+                                return Obx(() {
+                                  bool isSelected =
+                                      controller.selectedCategory.value == index;
 
-                              Color chipBgColor;
-                              Color chipTextColor;
-                              Color chipBorderColor;
+                                  Color chipBgColor;
+                                  Color chipTextColor;
+                                  Color chipBorderColor;
 
-                              if (isSelected) {
-                                chipBgColor = isDarkMode
-                                    ? Colors.white
-                                    : const Color(0xFF121212);
-                                chipTextColor = isDarkMode
-                                    ? const Color(0xFF121212)
-                                    : Colors.white;
-                                chipBorderColor = isDarkMode
-                                    ? Colors.white
-                                    : const Color(0xFF121212);
-                              } else {
-                                chipBgColor = Colors.transparent;
-                                chipTextColor = isDarkMode
-                                    ? Colors.white70
-                                    : Colors.black87;
-                                chipBorderColor = isDarkMode
-                                    ? Colors.white24
-                                    : Colors.grey.shade300;
-                              }
+                                  if (isSelected) {
+                                    chipBgColor = isDarkMode
+                                        ? Colors.white
+                                        : const Color(0xFF121212);
+                                    chipTextColor = isDarkMode
+                                        ? const Color(0xFF121212)
+                                        : Colors.white;
+                                    chipBorderColor = isDarkMode
+                                        ? Colors.white
+                                        : const Color(0xFF121212);
+                                  } else {
+                                    chipBgColor = Colors.transparent;
+                                    chipTextColor = isDarkMode
+                                        ? Colors.white70
+                                        : Colors.black87;
+                                    chipBorderColor = isDarkMode
+                                        ? Colors.white24
+                                        : Colors.grey.shade300;
+                                  }
 
-                              return Padding(
-                                padding: EdgeInsets.only(right: 3.w),
-                                child: GestureDetector(
-                                  onTap: () {
-                                    controller.selectedCategory.value = index;
-                                  },
-                                  child: Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 5.w,
-                                      vertical: 1.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: chipBgColor,
-                                      borderRadius: BorderRadius.circular(30),
-                                      border: Border.all(
-                                        color: chipBorderColor,
+                                  return Padding(
+                                    padding: EdgeInsets.only(right: 3.w),
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        controller.selectedCategory.value = index;
+                                      },
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 5.w,
+                                          vertical: 1.h,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: chipBgColor,
+                                          borderRadius: BorderRadius.circular(30),
+                                          border: Border.all(
+                                            color: chipBorderColor,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          controller.categories[index],
+                                          style: TextStyle(
+                                            color: chipTextColor,
+                                            fontWeight: isSelected
+                                                ? FontWeight.bold
+                                                : FontWeight.normal,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                    child: Text(
-                                      controller.categories[index],
-                                      style: TextStyle(
-                                        color: chipTextColor,
-                                        fontWeight: isSelected
-                                            ? FontWeight.bold
-                                            : FontWeight.normal,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            });
-                          },
+                                  );
+                                });
+                              },
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                   SizedBox(height: 3.h),

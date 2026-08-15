@@ -58,7 +58,7 @@ class NewsTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 13.sp,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -66,7 +66,7 @@ class NewsTile extends StatelessWidget {
                   Text(
                     news.readTime,
                     style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 12.sp,
                       color: Colors.grey,
                     ),
                   ),

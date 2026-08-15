@@ -64,13 +64,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
               ),
 
-              // Trending Searches
+              // Quick Searches
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 5.w),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    "Trending Searches",
+                    "Quick Searches",
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.bold,
@@ -101,18 +101,28 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           controller.searchQuery.value = tag;
                         },
                         child: Chip(
+                          avatar: Icon(
+                            Icons.search,
+                            size: 14.sp,
+                            color: isSelected ? Colors.white : AppColors.lightTextSecondary,
+                          ),
                           label: Text(
                             tag,
                             style: TextStyle(
                               color: isSelected ? Colors.white : AppColors.lightTextPrimary,
+                              fontSize: 14.sp,
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                             ),
                           ),
-                          backgroundColor: isSelected ? AppColors.primaryBlue : AppColors.lightSurface,
+                          backgroundColor: isSelected ? AppColors.primaryBlue : Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           side: BorderSide(
                             color: isSelected ? AppColors.primaryBlue : Colors.grey.shade300,
                           ),
-                          padding: EdgeInsets.symmetric(horizontal: 2.w),
+                          padding: EdgeInsets.symmetric(horizontal: 0.w),
+                          labelPadding: EdgeInsets.only(right: 2.w),
                         ),
                       );
                     }).toList(),
@@ -177,12 +187,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   itemCount: controller.searchedNews.length,
                   itemBuilder: (context, index) {
                     final news = controller.searchedNews[index];
-                    return Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 5.w),
-                      child: NewsTile(
-                        news: news,
-                        isSaved: controller.isSaved(news),
-                        onBookmarkTap: () => controller.toggleSave(news),
+                    return Obx(
+                          () => Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 5.w),
+                        child: NewsTile(
+                          news: news,
+                          isSaved: controller.isSaved(news),
+                          onBookmarkTap: () => controller.toggleSave(news),
+                        ),
                       ),
                     );
                   },
